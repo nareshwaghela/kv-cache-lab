@@ -40,3 +40,17 @@ Each token costs 2 × 28 layers × 4 KV heads × 128 elements × 2 bytes = 57,34
 [attention.py](attention.py) checks one synthetic grouped-query attention step per session with a shared prefix and two different tails. It compares segmented and concatenated attention with one normalization across all tokens, FP16 storage and FP32 math. See [attention.txt](attention.txt) for the observed errors. Intermediate copies in this check are separate from the allocation sweep.
 
 These experiments measure CPU allocations and numerical agreement. They do not load Qwen weights, measure GPU VRAM, or establish generation speed or model quality. See [vLLM prefix caching](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/) and [Transformers cache strategies](https://huggingface.co/docs/transformers/kv_cache) for runtime considerations.
+
+## Optional pretrained CPU check
+
+[Passing GitHub Actions run](https://github.com/nareshwaghela/kv-cache-lab/actions/runs/52686371223) · [model_check.py](model_check.py)
+
+Unlike the synthetic 7B sweep, this separate test downloads Qwen2.5-0.5B-Instruct and runs two forward comparisons. Allow several GB of free disk and RAM. In a fresh Python 3.12 environment run:
+
+```bash
+pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+pip install transformers==4.55.4
+python model_check.py
+```
+
+The run reported revision 7ae557604adf67be50417f59c2c2f167def9a775, 73 prefix tokens and 1,794,048 bytes of KV tensors. Full input vs. cached prefix produced identical top next-token IDs (576 for the first tail, 56648 for the second). Maximum absolute logit differences were 2.96e-5 and 2.50e-5. The script checks numerical closeness and prints the IDs. This checks next-token scores only. DynamicCache may copy tensors as it extends them. The script loads the current model revision and prints its identifier so you can detect drift.
