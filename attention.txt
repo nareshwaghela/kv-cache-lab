@@ -1,0 +1,2 @@
+session 1 max absolute difference 2.98023224e-08
+session 2 max absolute difference 2.23517418e-08
